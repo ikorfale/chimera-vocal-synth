@@ -1,6 +1,6 @@
 import { usePhosphor } from "../usePhosphor.ts";
 import { useStore } from "../store.ts";
-import { creatureById } from "../../wasm/engine.ts";
+import type { CreatureDef } from "../../wasm/types.ts";
 import { liveTelemetry, previewTelemetry } from "../creatureLive.ts";
 import { TEXT, V, heat, pressureLevel } from "../colors.ts";
 import { beam, beamPts, dot, label, LABEL_MIN, type Pt } from "../render/vector.ts";
@@ -8,13 +8,10 @@ import { beam, beamPts, dot, label, LABEL_MIN, type Pt } from "../render/vector.
 const a2d = (A: number) => 2 * Math.sqrt(Math.max(0, A) / Math.PI);
 
 /** Each airway tube unrolled into a lane: one ring per section (shared diameter scale), lit by sound pressure. */
-export function CreatureTubes() {
+export function CreatureTubes({ def }: { def: CreatureDef }) {
   const ref = usePhosphor(({ ctx, w, h }) => {
-    const st = useStore.getState();
-    const def = creatureById(st.creature);
-    if (!def) return;
     const live = liveTelemetry(def.id);
-    const tele = live ?? previewTelemetry(def, st.cparams[def.id]);
+    const tele = live ?? previewTelemetry(def, useStore.getState().cparams[def.id]);
     const lanes = def.visual.tubes.filter((t) => tele.tubes[t.tube]);
     if (!lanes.length) return;
     let dMax = 0.01;
@@ -47,9 +44,8 @@ export function CreatureTubes() {
 }
 
 /** The whale has no airway tubes. Unfold the two legs of the click, nose tip to the right. */
-export function WhaleNose() {
+export function WhaleNose({ def }: { def: CreatureDef }) {
   const ref = usePhosphor(({ ctx, w, h }) => {
-    const def = creatureById("spermwhale")!;
     const { source, params } = liveTelemetry(def.id) ?? previewTelemetry(def, useStore.getState().cparams[def.id]);
     const { lips, junk } = source;
     const top = h * 0.42, bottom = h * 0.82, mid = (top + bottom) / 2;
