@@ -62,6 +62,38 @@ fn changing_length_cannot_skip_the_pulse_already_travelling_through_the_head() {
 }
 
 #[test]
+fn growing_between_clicks_cannot_replay_pulses_that_already_left_the_head() {
+    let def = creature_by_id("spermwhale").unwrap();
+    let mut sim = def.create(48000.0);
+    let mut params: Vec<_> = def.params.iter().map(|p| p.default).collect();
+    params[def.param_index("ocean").unwrap()] = 0.0;
+    let length = def.param_index("bodyLength").unwrap();
+    // Sweep between two snaps 10 ms apart. Gordon's relation gives exactly 3 and 9 ms
+    // round trips at the endpoints. Measure the dry wave before the voice's DC filter.
+    let mut energy = [0.0; 37];
+    for (ms, e) in energy.iter_mut().enumerate() {
+        params[length] = 9.183 + (17.829 - 9.183) * ms.min(10) as f64 / 10.0;
+        if ms == 0 || ms == 10 {
+            sim.trigger(0, 1.0);
+        }
+        sim.control(&params, 0.0, 0.001);
+        for _ in 0..48 {
+            let x = sim.sample();
+            *e += x * x;
+        }
+    }
+    // At the second snap the reflection from 9 ms is already 1 ms into its trip.
+    // It returns at 18 ms, then every 9 ms, just ahead of the new click's pulses.
+    for (ms, e) in energy.iter().enumerate() {
+        if matches!(ms, 0 | 3 | 6 | 9 | 10 | 18 | 19 | 27 | 28 | 36) {
+            assert!(*e > 0.0, "missing pulse at {ms} ms");
+        } else {
+            assert_eq!(*e, 0.0, "ghost pulse at {ms} ms");
+        }
+    }
+}
+
+#[test]
 fn one_plus_one_plus_three_has_five_clicks_at_the_recorded_intervals() {
     let def = creature_by_id("spermwhale").unwrap();
     for fs in [16000, 48000] {

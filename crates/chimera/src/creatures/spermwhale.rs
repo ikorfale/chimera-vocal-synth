@@ -35,9 +35,20 @@ impl Delay {
         Self { samples: vec![0.0; n.max(1)], pos: 0 }
     }
 
+    fn index(&self, n: usize) -> usize {
+        if self.pos >= n { self.pos - n } else { self.samples.len() + self.pos - n }
+    }
+
     fn read(&self, n: usize) -> f64 {
-        let i = if self.pos >= n { self.pos - n } else { self.samples.len() + self.pos - n };
-        self.samples[i]
+        self.samples[self.index(n)]
+    }
+
+    fn clear_extension(&mut self, old: usize, new: usize) {
+        // The old tap is still in flight. Anything older has already been read.
+        for n in old + 1..=new {
+            let i = self.index(n);
+            self.samples[i] = 0.0;
+        }
     }
 
     fn push(&mut self, mut x: f64) {
@@ -114,7 +125,12 @@ impl SpermWhale {
     fn snap(&mut self, amount: f64) {
         // Latch the length at the snap. Moving a tap every control step can jump right over
         // a sub-ms pulse in flight. Even at 100 clicks/s the first round trip fits.
-        self.travel = (js_round(self.fs * self.length / C_OIL) as usize).max(1);
+        let travel = (js_round(self.fs * self.length / C_OIL) as usize).max(1);
+        if travel > self.travel {
+            self.spermaceti.clear_extension(self.travel, travel);
+            self.junk.clear_extension(self.travel, travel);
+        }
+        self.travel = travel;
         self.lips.click(0.0, amount);
     }
 }
