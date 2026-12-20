@@ -110,6 +110,11 @@ fn the_voice_holds_at_a_bluetooth_headsets_sample_rate() {
         let rms = held_voice_rms(fs, BodyName::Male);
         assert!(rms > 0.5 * reference && rms < 2.0 * reference, "{fs} Hz: RMS {rms:.3}, 48 kHz {reference:.3}");
     }
+    // The whale has its own waveguide. Check the level through the engine as well as the
+    // timing of the individual pulses measured in spermwhale.rs.
+    let full = creature_call_rms(48000.0, "spermwhale");
+    let headset = creature_call_rms(16000.0, "spermwhale");
+    assert!(headset > 0.5 * full && headset < 2.0 * full, "sperm whale: 16 kHz RMS {headset:.4}, 48 kHz {full:.4}");
     // the usual rates simulate as before (the golden fixtures stand)
     use chimera::voice::human_voice::oversample_for;
     assert_eq!([44100.0, 48000.0, 60000.0, 88200.0, 96000.0].map(oversample_for), [2, 2, 2, 1, 1]);
