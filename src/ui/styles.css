@@ -1349,12 +1349,16 @@ button.primary.large {
 
 .act-call {
   min-height: 40px;
-  padding: 8px 10px 8px 8px;
+  padding: 8px 14px 8px 11px;
   gap: 8px;
   font-size: 12px;
   letter-spacing: 0.08em;
   background: transparent;
   box-shadow: none;
+}
+
+.right-bestiary .act-call {
+  padding: 8px 10px 8px 8px;
 }
 
 .act-call .act-icon {
