@@ -5,6 +5,7 @@ pub mod elephant;
 pub mod mammal;
 pub mod seal;
 pub mod songbird;
+pub mod spermwhale;
 pub mod types;
 pub mod voice;
 
