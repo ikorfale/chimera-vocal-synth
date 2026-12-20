@@ -13,15 +13,14 @@ const BRIGHT: usize = 3;
 const REFLECTIVITY: usize = 4;
 const OCEAN: usize = 5;
 
-const C_OIL: f64 = 1430.0; // m/s, nominal sound speed in spermaceti
 const MAX_BODY: f64 = 18.0;
 
-/// Effective one-way length in metres. Invert the supplied Gordon (1991) relation
-/// body_m = 4.833 + 1.453 IPI_ms − 0.001 IPI_ms², taking the small root.
-fn organ_length(body_m: f64) -> f64 {
+/// One leg takes half the inter-pulse interval. Take the small root of Gordon (1991),
+/// body_m = 4.833 + 1.453 IPI_ms − 0.001 IPI_ms², then convert to seconds.
+fn leg_seconds(body_m: f64) -> f64 {
     let d = body_m - 4.833;
     let ipi_ms = 2.0 * d / (1.453 + sqrt(1.453 * 1.453 - 0.004 * d));
-    C_OIL * ipi_ms / 2000.0
+    ipi_ms / 2000.0
 }
 
 /// A travelling wave. Moving the read tap changes length without resizing the line.
@@ -81,7 +80,7 @@ pub struct SpermWhale {
     gate: f64,
     spermaceti: Delay,
     junk: Delay,
-    length: f64,
+    leg_seconds: f64,
     travel: usize,
     distal: f64,
     transmit: f64,
@@ -94,7 +93,7 @@ pub struct SpermWhale {
 }
 
 fn create(fs: f64) -> Box<dyn CreatureSim> {
-    let n = (fs * organ_length(MAX_BODY) / C_OIL).ceil() as usize;
+    let n = (fs * leg_seconds(MAX_BODY)).ceil() as usize;
     Box::new(SpermWhale {
         fs,
         lips: ClickTrain::new(fs),
@@ -108,7 +107,7 @@ fn create(fs: f64) -> Box<dyn CreatureSim> {
         gate: 0.0,
         spermaceti: Delay::new(n),
         junk: Delay::new(n),
-        length: 0.0,
+        leg_seconds: 0.0,
         travel: n,
         distal: 0.0,
         transmit: 0.0,
@@ -125,7 +124,7 @@ impl SpermWhale {
     fn snap(&mut self, amount: f64) {
         // Latch the length at the snap. Moving a tap every control step can jump right over
         // a sub-ms pulse in flight. Even at 100 clicks/s the first round trip fits.
-        let travel = (js_round(self.fs * self.length / C_OIL) as usize).max(1);
+        let travel = (js_round(self.fs * self.leg_seconds) as usize).max(1);
         if travel > self.travel {
             self.spermaceti.clear_extension(self.travel, travel);
             self.junk.clear_extension(self.travel, travel);
@@ -153,7 +152,7 @@ impl CreatureSim for SpermWhale {
         self.strike = Some(amount);
     }
     fn control(&mut self, p: &[f64], gate: f64, dt: f64) {
-        self.length = organ_length(p[LENGTH]);
+        self.leg_seconds = leg_seconds(p[LENGTH]);
         self.distal = 0.9 * p[REFLECTIVITY];
         self.transmit = sqrt(1.0 - self.distal * self.distal);
         self.ocean = p[OCEAN];
@@ -257,15 +256,16 @@ pub fn def() -> CreatureDef {
             ParamDef::new("ocean", "Ocean", 0.0, 1.0, 0.25),
         ],
         calls: vec![
-            // Dominica Sperm Whale Project (DSWP), 8,719 codas. Median inter-click intervals
-            // in seconds, Gero, Whitehead & Rendell 2016 / Hersh et al. 2022.
-            coda("1+1+3", "EC1 clan identity coda", &[0.381, 0.363, 0.179, 0.168]),
-            coda("5R1", "Five quick clicks", &[0.094, 0.092, 0.074, 0.068]),
-            coda("5R3", "EC2 clan identity coda", &[0.280, 0.280, 0.286, 0.294]),
-            coda("4R2", "Four evenly spaced clicks", &[0.328, 0.319, 0.314]),
-            coda("4D", "Four clicks getting closer together", &[0.250, 0.159, 0.110]),
-            coda("7D1", "Seven clicks speeding up", &[0.410, 0.217, 0.184, 0.160, 0.125, 0.118]),
-            coda("8i", "Eight rapid clicks", &[0.042, 0.048, 0.050, 0.049, 0.048, 0.049, 0.059]),
+            // Median of each inter-click interval by CodaType, in seconds rounded to 1 ms.
+            // Project-CETI/sw-combinatoriality, data/DominicaCodas.csv (8,719 codas),
+            // Sharma et al. (2024), doi:10.1038/s41467-024-47221-8.
+            coda("1+1+3", "EC1 clan identity coda. Median gaps from 3,589 Dominica codas (Sharma et al., 2024)", &[0.381, 0.363, 0.179, 0.168]),
+            coda("5R1", "Five quick clicks. Median gaps from 1,510 Dominica codas (Sharma et al., 2024)", &[0.094, 0.092, 0.074, 0.068]),
+            coda("5R3", "EC2 clan identity coda. Median gaps from 642 Dominica codas (Sharma et al., 2024)", &[0.280, 0.280, 0.286, 0.294]),
+            coda("4R2", "Four evenly spaced clicks. Median gaps from 340 Dominica codas (Sharma et al., 2024)", &[0.328, 0.319, 0.314]),
+            coda("4D", "Four clicks getting closer together. Median gaps from 219 Dominica codas (Sharma et al., 2024)", &[0.250, 0.159, 0.110]),
+            coda("7D1", "Seven clicks speeding up. Median gaps from 177 Dominica codas (Sharma et al., 2024)", &[0.410, 0.217, 0.184, 0.160, 0.125, 0.118]),
+            coda("8i", "Eight rapid clicks. Median gaps from 178 Dominica codas (Sharma et al., 2024)", &[0.042, 0.048, 0.050, 0.049, 0.048, 0.049, 0.059]),
             CallDef::new(
                 "creak", "Creak", "A buzz closing in on prey", None,
                 vec![k(0.0, &[("!click", 1.0), ("gate", 1.0), ("clickRate", 20.0)]), k(1.5, &[("clickRate", 100.0)]), k(1.5, &[("gate", 0.0)]).curve(Curve::Step)],
