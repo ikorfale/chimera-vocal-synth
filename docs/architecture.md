@@ -9,7 +9,7 @@ ambitious. Sophisticated throat, lips, tongue modeling. Different animals: human
 etc. Tonal and percussive (beatboxing). Beautiful visuals/diagrams, dynamic animations based on
 params."
 
-**Not built (yet):** the design's wider bestiary (only songbird, seal, alligator and elephant
+**Not built (yet):** the design's wider bestiary (only songbird, seal, alligator, elephant and sperm whale
 exist), the two-mass vocal folds, an IPA chart mode, the app-side EQ/reverb/limiter chain and
 in-app WAV export (the CLI renders WAVs; the app has a close-mic chain in WebAudio). Treat the
 code as the truth where this file disagrees.
@@ -194,6 +194,11 @@ and the commit history actually cite, and says where they cite nothing.
   VocalTractLab code or data is used.
 - **Songbird syrinx** (`sources/syrinx.rs`): the labial oscillator is what the code calls the
   Gardner–Mindlin normal form. The repo doesn't record which paper it came from.
+- **Sperm whale** clicks (`creatures/spermwhale.rs`) follow the [bent-horn model](https://www.frontiersin.org/journals/marine-science/articles/10.3389/fmars.2023.1264783/full)
+  with a separate waveguide for the oil-filled head. [Gordon (1991)](https://doi.org/10.1111/j.1469-7998.1991.tb04807.x)
+  relates body length to pulse spacing within a click. The intervals between clicks in the
+  seven codas come from the Dominica Sperm Whale Project (Gero, Whitehead & Rendell 2016,
+  Hersh et al. 2022).
 - **Voice-source defaults**, from the tuning log ([hill-climb/log.md](hill-climb/log.md)): the
   posterior glottal chink that stays open through closure follows Södersten & Lindestad (1990)
   (experiment 3); the 6 Hz default vibrato rate follows Prame (1994) (experiment 9). The log

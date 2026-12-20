@@ -205,6 +205,12 @@ fn the_elephant_dies_to_zero() {
     assert_creature_dies_to_zero("elephant");
 }
 
+#[cfg(target_arch = "x86_64")]
+#[test]
+fn the_sperm_whale_dies_to_zero() {
+    assert_creature_dies_to_zero("spermwhale");
+}
+
 /// A call that takes a dial away from zero and lets it go again. The dial's smoothed value then
 /// came back toward zero for ever, and once it was small enough it stayed a denormal that every
 /// control step computed with: the elephant's `mode` after its squeak or its trumpet (19 and
